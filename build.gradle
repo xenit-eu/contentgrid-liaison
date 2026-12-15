@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-	implementation ('com.contentgrid.common:contentgrid-common-spring-boot-starter:0.1.5') {
+	implementation ('com.contentgrid.common:contentgrid-common-spring-boot-starter:0.2.1') {
 		capabilities {
 			requireFeature('spring-boot-4')
 		}
