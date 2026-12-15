@@ -1,6 +1,6 @@
 plugins {
 	id 'java'
-	id 'org.springframework.boot' version '3.5.16'
+	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id 'jacoco'
 	id 'org.sonarqube'
@@ -28,7 +28,7 @@ repositories {
 dependencies {
 	implementation ('com.contentgrid.common:contentgrid-common-spring-boot-starter:0.1.5') {
 		capabilities {
-			requireFeature('spring-boot-3')
+			requireFeature('spring-boot-4')
 		}
 	}
 	implementation 'org.springframework.boot:spring-boot-starter-webflux'
@@ -45,10 +45,8 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'io.projectreactor:reactor-test'
 
-	testImplementation platform('org.testcontainers:testcontainers-bom:2.0.5')
-	testImplementation "org.testcontainers:testcontainers"
-	testImplementation "org.testcontainers:junit-jupiter"
-	testImplementation "org.testcontainers:k3s"
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-k3s'
 	testImplementation 'org.awaitility:awaitility'
 	testImplementation group: 'org.graalvm.js', name: 'js', version: '25.6.5.1'
 	testImplementation group: 'org.graalvm.js', name: 'js-scriptengine', version: '25.6.5.1'
@@ -56,6 +54,8 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// Kubernetes tests supply their own configuration; never invoke local kubeconfig credential helpers.
+	systemProperty 'kubernetes.auth.tryKubeConfig', 'false'
 }
 
 bootBuildImage {

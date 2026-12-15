@@ -1,20 +1,17 @@
 package com.contentgrid.liaison.contentgridliaison;
 
 import static io.fabric8.kubernetes.client.Config.fromKubeconfig;
-import static org.assertj.core.api.Assertions.assertThat;
 
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.KubernetesClientBuilder;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.reactive.server.WebTestClient;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.k3s.K3sContainer;
@@ -32,8 +29,6 @@ class ContentgridLiaisonApplicationManagementTests {
 
     @LocalManagementPort
     private int managementPort;
-    @Autowired
-    private TestRestTemplate rest;
 
     @Container
     private static final K3sContainer K8S = new K3sContainer(DockerImageName.parse("rancher/k3s:latest"));
@@ -50,8 +45,11 @@ class ContentgridLiaisonApplicationManagementTests {
 
     @Test
     void getPrometheusMetrics() {
-        ResponseEntity<String> resp = rest.getForEntity("http://localhost:" + managementPort + "/actuator/prometheus", String.class);
-        assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
+        WebTestClient.bindToServer().build()
+                .get()
+                .uri("http://localhost:{port}/actuator/prometheus", managementPort)
+                .exchange()
+                .expectStatus().isOk();
     }
 
 }
