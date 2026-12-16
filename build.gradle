@@ -1,91 +1,97 @@
 plugins {
-	id 'java'
-	id 'org.springframework.boot' version '4.2.0'
-	id 'io.spring.dependency-management' version '1.1.7'
-	id 'jacoco'
-	id 'org.sonarqube'
-	id 'com.diffplug.spotless'
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'jacoco'
+    id 'org.sonarqube'
+    id 'com.diffplug.spotless'
 }
 
 group = 'com.contentgrid.liaison'
 
 java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(21)
-	}
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
 }
 
 configurations {
-	compileOnly {
-		extendsFrom annotationProcessor
-	}
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
 }
 
 repositories {
-	mavenCentral()
+    mavenCentral()
 }
 
 dependencies {
-	implementation ('com.contentgrid.common:contentgrid-common-spring-boot-starter:0.2.1') {
-		capabilities {
-			requireFeature('spring-boot-4')
-		}
-	}
-	implementation 'org.springframework.boot:spring-boot-starter-webflux'
-	implementation 'org.springframework.boot:spring-boot-starter-actuator'
-	implementation 'io.fabric8:kubernetes-client:8.0.0'
+    implementation ('com.contentgrid.common:contentgrid-common-spring-boot-starter:0.2.1') {
+        capabilities {
+            requireFeature('spring-boot-4')
+        }
+    }
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.fabric8:kubernetes-client:8.0.0'
 
-	runtimeOnly ('io.micrometer:micrometer-registry-prometheus'){
-		because "Trigger prometheus registry autoconfiguration & activate prom metrics endpoint. ACC-2942"
-	}
+    runtimeOnly ('io.micrometer:micrometer-registry-prometheus'){
+        because "Trigger prometheus registry autoconfiguration & activate prom metrics endpoint. ACC-2942"
+    }
 
-	compileOnly 'org.projectlombok:lombok'
-	annotationProcessor 'org.projectlombok:lombok'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
 
-	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testImplementation 'io.projectreactor:reactor-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'io.projectreactor:reactor-test'
 
-	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
-	testImplementation 'org.testcontainers:testcontainers-k3s'
-	testImplementation 'org.awaitility:awaitility'
-	testImplementation group: 'org.graalvm.js', name: 'js', version: '25.6.5.1'
-	testImplementation group: 'org.graalvm.js', name: 'js-scriptengine', version: '25.6.5.1'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-k3s'
+    testImplementation 'org.awaitility:awaitility'
+    testImplementation group: 'org.graalvm.js', name: 'js', version: '25.6.5.1'
+    testImplementation group: 'org.graalvm.js', name: 'js-scriptengine', version: '25.6.5.1'
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
-	// Kubernetes tests supply their own configuration; never invoke local kubeconfig credential helpers.
-	systemProperty 'kubernetes.auth.tryKubeConfig', 'false'
+    useJUnitPlatform()
+    // Kubernetes tests supply their own configuration; never invoke local kubeconfig credential helpers.
+    systemProperty 'kubernetes.auth.tryKubeConfig', 'false'
 }
 
 bootBuildImage {
-	def repository = "ghcr.io/xenit-eu/contentgrid-liaison"
-	imageName = "${repository}:${project.version}"
-	tags = "${project.version}".endsWith('SNAPSHOT') ? [ "${repository}:SNAPSHOT" ] : null
+    def repository = "ghcr.io/xenit-eu/contentgrid-liaison"
+    imageName = "${repository}:${project.version}"
+    tags = "${project.version}".endsWith('SNAPSHOT') ? [ "${repository}:SNAPSHOT" ] : null
 
-	docker {
-		publishRegistry {
-			url = project.findProperty('DOCKER_PUBLISH_REGISTRY_URL')
-			username = project.findProperty('DOCKER_PUBLISH_REGISTRY_USERNAME')
-			password = project.findProperty('DOCKER_PUBLISH_REGISTRY_PASSWORD')
-		}
-	}
+    // Budget for Netty's direct buffers while allowing explicit runtime JVM options to override the default.
+    environment.putAll([
+            'BPE_PREPEND_JAVA_TOOL_OPTIONS': '-XX:MaxDirectMemorySize=128M',
+            'BPE_DELIM_JAVA_TOOL_OPTIONS': ' '
+    ])
+
+    docker {
+        publishRegistry {
+            url = project.findProperty('DOCKER_PUBLISH_REGISTRY_URL')
+            username = project.findProperty('DOCKER_PUBLISH_REGISTRY_USERNAME')
+            password = project.findProperty('DOCKER_PUBLISH_REGISTRY_PASSWORD')
+        }
+    }
 }
 
 bootRun {
-	args = ["--spring.profiles.active=bootRun"]
+    args = ["--spring.profiles.active=bootRun"]
 }
 
 jacocoTestReport {
-	reports {
-		xml.required = true
-	}
+    reports {
+        xml.required = true
+    }
 }
 
 sonarqube {
-	properties {
-		property "sonar.projectKey", "contentgrid-liaison"
-		property "sonar.organization", "xenit-eu"
-		property "sonar.host.url", "https://sonarcloud.io"
-	}
+    properties {
+        property "sonar.projectKey", "contentgrid-liaison"
+        property "sonar.organization", "xenit-eu"
+        property "sonar.host.url", "https://sonarcloud.io"
+    }
 }
